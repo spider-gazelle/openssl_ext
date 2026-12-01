@@ -1,6 +1,21 @@
 require "openssl"
 
 lib LibCrypto
+  {% unless LibCrypto.has_method?(:EVP_CIPHER_CTX_ctrl) %}
+    fun evp_cipher_ctx_ctrl = EVP_CIPHER_CTX_ctrl(ctx : EVP_CIPHER_CTX, type : LibC::Int, arg : LibC::Int, ptr : Void*) : LibC::Int
+  {% end %}
+
+  {% unless LibCrypto.has_constant?(:EVP_CTRL_GCM_SET_IVLEN) %}
+    EVP_CTRL_GCM_SET_IVLEN = 0x9
+  {% end %}
+  {% unless LibCrypto.has_constant?(:EVP_CTRL_GCM_GET_TAG) %}
+    EVP_CTRL_GCM_GET_TAG = 0x10
+    EVP_CTRL_GCM_SET_TAG = 0x11
+  {% end %}
+  {% unless LibCrypto.has_constant?(:EVP_GCM_TLS_TAG_LEN) %}
+    EVP_GCM_TLS_TAG_LEN = 16
+  {% end %}
+
   struct EvpPKey
     type : LibC::Int
     save_type : LibC::Int
@@ -448,8 +463,8 @@ lib LibCrypto
   fun evp_pkey_derive_set_peer = EVP_PKEY_derive_set_peer(ctx : EVP_PKEY_CTX, peer : EvpPKey*) : LibC::Int
   fun evp_pkey_derive = EVP_PKEY_derive(ctx : EVP_PKEY_CTX, key : UInt8*, keylen : LibC::SizeT*) : LibC::Int
 
-  # Legacy ECDH function (fallback for older OpenSSL if EVP_PKEY_derive doesn't work)
-  alias ECDH_KDF = (Void*, LibC::SizeT, Void*, LibC::SizeT, Void*) -> Void*
+  # Legacy ECDH binding. Prefer OpenSSL::PKey::EC.compute_shared_secret for key agreement.
+  alias ECDH_KDF = (Void*, LibC::SizeT, Void*, LibC::SizeT*) -> Void*
   fun ecdh_compute_key = ECDH_compute_key(out : Void*, outlen : LibC::SizeT, pub_key : EcPoint*, ecdh : EC_KEY, kdf : ECDH_KDF) : LibC::Int
 
   # only include for crystal versions before 1.1.0

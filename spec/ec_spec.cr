@@ -94,6 +94,31 @@ describe OpenSSL::PKey::EC do
     end
   end
 
+  it "passes the shared secret and output capacity to an ECDH KDF" do
+    alice = OpenSSL::PKey::EC.generate("P-256")
+    bob = OpenSSL::PKey::EC.generate("P-256")
+    expected = OpenSSL::PKey::EC.compute_shared_secret(alice, bob.public_key)
+    alice_ec = LibCrypto.evp_pkey_get1_ec_key(alice)
+    bob_ec = LibCrypto.evp_pkey_get1_ec_key(bob)
+    peer = LibCrypto.ec_key_get0_public_key(bob_ec)
+    output = Bytes.new(expected.size * 2)
+    kdf = LibCrypto::ECDH_KDF.new do |input, input_size, result, result_size|
+      if input_size <= result_size.value
+        result.as(UInt8*).copy_from(input.as(UInt8*), input_size)
+        result_size.value = input_size
+        result
+      else
+        Pointer(Void).null
+      end
+    end
+
+    LibCrypto.ecdh_compute_key(output, output.size, peer, alice_ec, kdf).should eq(expected.size)
+    output[0, expected.size].should eq(expected)
+  ensure
+    LibCrypto.ec_key_free(alice_ec) if alice_ec
+    LibCrypto.ec_key_free(bob_ec) if bob_ec
+  end
+
   {% if compare_versions(LibCrypto::OPENSSL_VERSION, "3.0.0") >= 0 %}
     describe "ECDH shared secret computation (OpenSSL 3+)" do
       it "should compute shared secret between two parties" do
