@@ -305,6 +305,7 @@ lib LibCrypto
 
   fun d2i_private_key = d2i_PrivateKey(type : LibC::Int, a : EvpPKey**, pp : LibC::Char*, length : LibC::Long) : EvpPKey*
   fun d2i_public_key = d2i_PublicKey(type : LibC::Int, a : EvpPKey**, pp : LibC::Char*, length : LibC::Long) : EvpPKey*
+  fun d2i_pubkey = d2i_PUBKEY(a : EvpPKey**, pp : UInt8**, length : LibC::Long) : EvpPKey*
   fun d2i_private_key_bio = d2i_PrivateKey_bio(bp : Bio*, a : EvpPKey**) : EvpPKey*
   fun d2i_public_key_bio = d2i_PublicKey_bio(bp : Bio*, a : EvpPKey**) : EvpPKey*
   fun i2d_private_key = i2d_PrivateKey(a : EvpPKey*, pp : UInt8**) : LibC::Int
@@ -425,6 +426,10 @@ lib LibCrypto
 
   # EVP_PKEY_CTX functions for RSA-PSS
   alias EVP_PKEY_CTX = Void*
+  fun evp_digest_verify_init = EVP_DigestVerifyInit(ctx : EVP_MD_CTX, pctx : EVP_PKEY_CTX*, md : EVP_MD, engine : Engine, pkey : EvpPKey*) : LibC::Int
+  fun evp_digest_verify = EVP_DigestVerify(ctx : EVP_MD_CTX, sig : UInt8*, siglen : LibC::SizeT, data : UInt8*, len : LibC::SizeT) : LibC::Int
+  fun err_clear_error = ERR_clear_error
+
   fun evp_pkey_ctx_new = EVP_PKEY_CTX_new(pkey : EvpPKey*, engine : Engine) : EVP_PKEY_CTX
   fun evp_pkey_ctx_free = EVP_PKEY_CTX_free(ctx : EVP_PKEY_CTX)
   fun evp_pkey_sign_init = EVP_PKEY_sign_init(ctx : EVP_PKEY_CTX) : LibC::Int

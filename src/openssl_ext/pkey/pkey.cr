@@ -1,6 +1,35 @@
 require "../bio/*"
 
 module OpenSSL::PKey
+  # Verifies *signature* over *data* with a DER-encoded SubjectPublicKeyInfo.
+  # Pass a digest name for algorithms such as RSA and ECDSA, or `nil` for EdDSA.
+  # Returns `false` on invalid input or an OpenSSL verification error and clears
+  # the current thread's OpenSSL error queue.
+  def self.verify_der(public_key : Bytes, signature : Bytes, data : Bytes, digest : String?) : Bool
+    LibCrypto.err_clear_error
+    md = if digest
+           resolved = LibCrypto.evp_get_digestbyname(digest)
+           return false if resolved.null?
+           resolved
+         else
+           Pointer(Void).null.as(LibCrypto::EVP_MD)
+         end
+
+    input = public_key.to_unsafe
+    key = LibCrypto.d2i_pubkey(nil, pointerof(input), LibC::Long.new(public_key.size))
+    return false if key.null? || input != public_key.to_unsafe + public_key.size
+
+    context = LibCrypto.evp_md_ctx_new
+    return false if context.null?
+
+    LibCrypto.evp_digest_verify_init(context, nil, md, nil, key) == 1 &&
+      LibCrypto.evp_digest_verify(context, signature, LibC::SizeT.new(signature.size), data, LibC::SizeT.new(data.size)) == 1
+  ensure
+    LibCrypto.evp_md_ctx_free(context) if context && !context.null?
+    LibCrypto.evp_pkey_free(key) if key && !key.null?
+    LibCrypto.err_clear_error
+  end
+
   def self.read(encoded : String, passphrase = nil)
     self.read(IO::Memory.new(encoded), passphrase)
   end
