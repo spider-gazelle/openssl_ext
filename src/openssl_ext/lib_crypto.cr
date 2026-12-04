@@ -439,11 +439,19 @@ lib LibCrypto
   fun evp_sign_final = EVP_SignFinal(ctx : EVP_MD_CTX, md : UInt8*, s : LibC::UInt*, pkey : EvpPKey*) : LibC::Int
   fun evp_verify_final = EVP_VerifyFinal(ctx : EVP_MD_CTX, sigbuf : UInt8*, siglen : LibC::UInt, pkey : EvpPKey*) : LibC::Int
 
-  # EVP_PKEY_CTX functions for RSA-PSS
   alias EVP_PKEY_CTX = Void*
   fun evp_digest_verify_init = EVP_DigestVerifyInit(ctx : EVP_MD_CTX, pctx : EVP_PKEY_CTX*, md : EVP_MD, engine : Engine, pkey : EvpPKey*) : LibC::Int
   fun evp_digest_verify = EVP_DigestVerify(ctx : EVP_MD_CTX, sig : UInt8*, siglen : LibC::SizeT, data : UInt8*, len : LibC::SizeT) : LibC::Int
   fun err_clear_error = ERR_clear_error
+
+  {% if compare_versions(LibCrypto::OPENSSL_VERSION, "1.1.1") >= 0 ||
+          (LibCrypto.has_constant?(:LIBRESSL_VERSION) && compare_versions(LibCrypto::LIBRESSL_VERSION, "3.7.0") >= 0) %}
+    fun evp_digest_sign_init = EVP_DigestSignInit(ctx : EVP_MD_CTX, pctx : EVP_PKEY_CTX*, md : EVP_MD, engine : Engine, key : EvpPKey*) : LibC::Int
+    fun evp_digest_sign = EVP_DigestSign(ctx : EVP_MD_CTX, sig : UInt8*, siglen : LibC::SizeT*, data : UInt8*, len : LibC::SizeT) : LibC::Int
+    fun evp_pkey_new_raw_private_key = EVP_PKEY_new_raw_private_key(nid : LibC::Int, engine : Engine, key : UInt8*, len : LibC::SizeT) : EvpPKey*
+    fun evp_pkey_new_raw_public_key = EVP_PKEY_new_raw_public_key(nid : LibC::Int, engine : Engine, key : UInt8*, len : LibC::SizeT) : EvpPKey*
+    fun evp_pkey_get_raw_public_key = EVP_PKEY_get_raw_public_key(key : EvpPKey*, output : UInt8*, len : LibC::SizeT*) : LibC::Int
+  {% end %}
 
   fun evp_pkey_ctx_new = EVP_PKEY_CTX_new(pkey : EvpPKey*, engine : Engine) : EVP_PKEY_CTX
   fun evp_pkey_ctx_free = EVP_PKEY_CTX_free(ctx : EVP_PKEY_CTX)
@@ -453,9 +461,28 @@ lib LibCrypto
   fun evp_pkey_verify = EVP_PKEY_verify(ctx : EVP_PKEY_CTX, sig : UInt8*, siglen : LibC::SizeT, tbs : UInt8*, tbslen : LibC::SizeT) : LibC::Int
 
   {% if compare_versions(LibCrypto::OPENSSL_VERSION, "3.0.0") >= 0 %}
+    fun evp_pkey_is_a = EVP_PKEY_is_a(key : EvpPKey*, name : UInt8*) : LibC::Int
     fun evp_pkey_ctx_set_rsa_padding = EVP_PKEY_CTX_set_rsa_padding(ctx : EVP_PKEY_CTX, pad : LibC::Int) : LibC::Int
     fun evp_pkey_ctx_set_signature_md = EVP_PKEY_CTX_set_signature_md(ctx : EVP_PKEY_CTX, md : EVP_MD) : LibC::Int
     fun evp_pkey_ctx_set_rsa_pss_saltlen = EVP_PKEY_CTX_set_rsa_pss_saltlen(ctx : EVP_PKEY_CTX, len : LibC::Int) : LibC::Int
+  {% end %}
+
+  {% if compare_versions(LibCrypto::OPENSSL_VERSION, "3.5.0") >= 0 %}
+    struct OSSLParam
+      key : UInt8*
+      data_type : LibC::UInt
+      data : Void*
+      data_size : LibC::SizeT
+      return_size : LibC::SizeT
+    end
+
+    fun ossl_param_construct_octet_string = OSSL_PARAM_construct_octet_string(key : UInt8*, data : Void*, len : LibC::SizeT) : OSSLParam
+    fun ossl_param_construct_end = OSSL_PARAM_construct_end : OSSLParam
+    fun evp_pkey_ctx_new_from_name = EVP_PKEY_CTX_new_from_name(libctx : Void*, name : UInt8*, properties : UInt8*) : EVP_PKEY_CTX
+    fun evp_pkey_ctx_set_params = EVP_PKEY_CTX_set_params(ctx : EVP_PKEY_CTX, params : OSSLParam*) : LibC::Int
+    fun evp_pkey_keygen_init = EVP_PKEY_keygen_init(ctx : EVP_PKEY_CTX) : LibC::Int
+    fun evp_pkey_keygen = EVP_PKEY_keygen(ctx : EVP_PKEY_CTX, key : EvpPKey**) : LibC::Int
+    fun evp_pkey_new_raw_public_key_ex = EVP_PKEY_new_raw_public_key_ex(libctx : Void*, name : UInt8*, properties : UInt8*, key : UInt8*, len : LibC::SizeT) : EvpPKey*
   {% end %}
 
   # EVP_PKEY_derive functions for ECDH (available since OpenSSL 1.0.2)

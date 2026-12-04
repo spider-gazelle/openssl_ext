@@ -135,7 +135,7 @@ class OpenSSL::GETS_BIO
 
     # use our version of ctrl to avoid warnings
     # is also more performant than the standard library version
-    {% if compare_versions(LibCrypto::OPENSSL_VERSION, "1.1.0") >= 0 %}
+    {% if LibCrypto.has_method?(:BIO_meth_set_ctrl) && LibCrypto.has_method?(:BIO_meth_set_gets) %}
       LibCrypto.BIO_meth_set_ctrl(biom, ctrl)
       LibCrypto.BIO_meth_set_gets(biom, bgets)
     {% else %}

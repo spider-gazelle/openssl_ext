@@ -1,5 +1,5 @@
 name: openssl_ext
-version: 2.10.0
+version: 2.11.0
 
 development_dependencies:
   ameba:

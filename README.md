@@ -35,6 +35,22 @@ before `cipher.final`. Use the decrypted bytes only after `cipher.final` succeed
 `OpenSSL::PKey::EC.compute_shared_secret(private_key, peer_public_key)` returns the
 raw ECDH shared secret for use with a key derivation function.
 
+### Ed25519, Ed448, and ML-DSA
+
+`OpenSSL::PKey::OneShot` accepts PKCS#8 private keys and SubjectPublicKeyInfo
+public keys in PEM. Raw keys take an explicit algorithm.
+
+```crystal
+signing_key = OpenSSL::PKey::OneShot.from_private_key(seed, :ed25519)
+verification_key = OpenSSL::PKey::OneShot.from_public_key(signing_key.public_pem)
+signature = signing_key.sign(message)
+verification_key.verify(signature, message)
+```
+
+Ed25519 requires OpenSSL 1.1.1 or later, or LibreSSL 3.7 or later. Ed448 requires
+OpenSSL 1.1.1 or later. The `:mldsa44`, `:mldsa65`, and `:mldsa87` algorithms
+require OpenSSL 3.5 or later and accept 32-byte private seeds.
+
 ## Contributors
 
 - [cimrie](https://github.com/cimrie) Connor Imrie - creator, maintainer

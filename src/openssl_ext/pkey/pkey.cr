@@ -25,8 +25,8 @@ module OpenSSL::PKey
     LibCrypto.evp_digest_verify_init(context, nil, md, nil, key) == 1 &&
       LibCrypto.evp_digest_verify(context, signature, LibC::SizeT.new(signature.size), data, LibC::SizeT.new(data.size)) == 1
   ensure
-    LibCrypto.evp_md_ctx_free(context) if context && !context.null?
-    LibCrypto.evp_pkey_free(key) if key && !key.null?
+    LibCrypto.evp_md_ctx_free(context) if context
+    LibCrypto.evp_pkey_free(key) if key
     LibCrypto.err_clear_error
   end
 
